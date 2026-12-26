@@ -1,0 +1,17 @@
+@Rasid_HostAddress = http://localhost:5144
+
+###
+
+POST {{Rasid_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Test12345!"
+}
+
+
+###
+
+GET {{Rasid_HostAddress}}/api/wallet
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwNWMyNDJiNC02ODgzLTRmMzItYmRlZi1kMDFhMzFhODBjMDMiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJleHAiOjE3OTgyOTg4NTEsImlzcyI6IlJhc2lkIiwiYXVkIjoiUmFzaWRDbGllbnQifQ.YIB68nL-Y675uEOU4Nj5kw6LeU98tx7qe63hr7LvJPo
