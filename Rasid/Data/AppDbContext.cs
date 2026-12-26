@@ -7,6 +7,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Wallet> Wallets => Set<Wallet>();
+    public DbSet<Transaction> Transactions => Set<Transaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +24,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             wallet.Property(w => w.Balance).HasPrecision(18, 3); 
             wallet.Property(w => w.Version).IsRowVersion();
             wallet.ToTable(t => t.HasCheckConstraint("CK_Wallets_Balance", "\"Balance\" >= 0"));
+
+
+
+        });
+
+
+        modelBuilder.Entity<Transaction>(transaction =>
+        {
+            transaction.Property(t => t.Amount).HasPrecision(18, 3);
+            transaction.HasOne<Wallet>().WithMany().HasForeignKey(t => t.WalletId);
         });
     }
 }

@@ -22,6 +22,32 @@ namespace Rasid.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Rasid.Entities.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WalletId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WalletId");
+
+                    b.ToTable("Transactions");
+                });
+
             modelBuilder.Entity("Rasid.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -81,6 +107,15 @@ namespace Rasid.Migrations
                         {
                             t.HasCheckConstraint("CK_Wallets_Balance", "\"Balance\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Rasid.Entities.Transaction", b =>
+                {
+                    b.HasOne("Rasid.Entities.Wallet", null)
+                        .WithMany()
+                        .HasForeignKey("WalletId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Rasid.Entities.Wallet", b =>
