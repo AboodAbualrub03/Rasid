@@ -79,5 +79,37 @@ namespace Rasid.Services
 
             return TransferResult.Success;
         }
+        public async Task<List<TransactionResponse>> GetTransactionsAsync(Guid userId, int page)
+        {
+            int pageSize = 10;
+
+            Wallet? wallet = await _db.Wallets.FirstOrDefaultAsync(w => w.UserId == userId);
+            if (wallet == null)
+            {
+                return new List<TransactionResponse>();
+            }
+
+            List<Transaction> transactions = await _db.Transactions
+                .AsNoTracking()
+                .Where(t => t.WalletId == wallet.Id)
+                .OrderByDescending(t => t.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            List<TransactionResponse> response = new List<TransactionResponse>();
+            foreach (Transaction transaction in transactions)
+            {
+                TransactionResponse item = new TransactionResponse();
+                item.Id = transaction.Id;
+                item.Type = transaction.Type.ToString();
+                item.Direction = transaction.Direction.ToString();
+                item.Amount = transaction.Amount;
+                item.CreatedAt = transaction.CreatedAt;
+                response.Add(item);
+            }
+
+            return response;
+        }
     }
 }

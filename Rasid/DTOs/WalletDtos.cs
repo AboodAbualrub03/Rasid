@@ -54,4 +54,13 @@ namespace Rasid.DTOs
         SameWallet,
         InsufficientBalance
     }
+
+    public class TransactionResponse
+    {
+        public Guid Id { get; set; }
+        public string Type { get; set; } = string.Empty;
+        public string Direction { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
 }

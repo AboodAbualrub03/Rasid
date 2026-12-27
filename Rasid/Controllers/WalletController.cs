@@ -88,7 +88,17 @@ namespace Rasid.Controllers
                 return Conflict(new { message = "Wallet was updated by another request. Try again." });
             }
         }
+        [HttpGet("transactions")]
+        public async Task<IActionResult> GetTransactions(int page = 1)
+        {
+            if (page < 1 || page > 100000)
+            {
+                return BadRequest(new { message = "Invalid page number." });
+            }
 
+            List<TransactionResponse> result = await _walletService.GetTransactionsAsync(GetUserId(), page);
+            return Ok(result);
+        }
         private Guid GetUserId()
         {
             return Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
