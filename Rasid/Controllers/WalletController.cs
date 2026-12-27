@@ -26,6 +26,7 @@ namespace Rasid.Controllers
         [HttpGet]
         public async Task<IActionResult> GetMyWallet()
         {
+           
             Guid userId = GetUserId();
 
             Wallet? wallet = await _db.Wallets.FirstOrDefaultAsync(w => w.UserId == userId);
