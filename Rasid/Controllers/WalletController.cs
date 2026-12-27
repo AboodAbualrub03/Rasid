@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Rasid.Data;
 using Rasid.DTOs;
 using Rasid.Entities;
@@ -61,12 +62,19 @@ namespace Rasid.Controllers
         }
 
         [HttpPost("transfer")]
-        public async Task<IActionResult> Transfer(TransferRequest request)
+        public async Task<IActionResult> Transfer(
+      TransferRequest request,
+      [FromHeader(Name = "Idempotency-Key")] Guid? key)
         {
+            if (key == null)
+            {
+                return BadRequest(new { message = "Idempotency-Key header is required." });
+            }
+
             try
             {
                 TransferResult result = await _walletService.TransferAsync(
-                    GetUserId(), request.ReceiverEmail, request.Amount);
+                    GetUserId(), key.Value, request.ReceiverEmail, request.Amount);
 
                 switch (result)
                 {
@@ -80,6 +88,8 @@ namespace Rasid.Controllers
                         return BadRequest(new { message = "You cannot transfer to yourself." });
                     case TransferResult.InsufficientBalance:
                         return BadRequest(new { message = "Insufficient balance." });
+                    case TransferResult.KeyReused:
+                        return UnprocessableEntity(new { message = "This key was used for a different transfer." });
                     default:
                         return StatusCode(StatusCodes.Status500InternalServerError);
                 }
@@ -87,6 +97,16 @@ namespace Rasid.Controllers
             catch (DbUpdateConcurrencyException)
             {
                 return Conflict(new { message = "Wallet was updated by another request. Try again." });
+            }
+            catch (DbUpdateException ex)
+            {
+                PostgresException? pgError = ex.InnerException as PostgresException;
+                if (pgError != null && pgError.SqlState == PostgresErrorCodes.UniqueViolation)
+                {
+                    return Conflict(new { message = "This request is already being processed." });
+                }
+
+                throw;
             }
         }
         [HttpGet("transactions")]

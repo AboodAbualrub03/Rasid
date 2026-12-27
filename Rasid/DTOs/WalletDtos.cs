@@ -52,7 +52,8 @@ namespace Rasid.DTOs
         SenderNotFound,
         ReceiverNotFound,
         SameWallet,
-        InsufficientBalance
+        InsufficientBalance,
+        KeyReused
     }
 
     public class TransactionResponse

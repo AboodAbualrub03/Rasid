@@ -8,7 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Wallet> Wallets => Set<Wallet>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
-
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(user =>
@@ -34,6 +34,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             transaction.Property(t => t.Amount).HasPrecision(18, 3);
             transaction.HasOne<Wallet>().WithMany().HasForeignKey(t => t.WalletId);
+        });
+
+        modelBuilder.Entity<IdempotencyRecord>(record =>
+        {
+            record.Property(r => r.ReceiverEmail).HasMaxLength(256);
+            record.Property(r => r.Amount).HasPrecision(18, 3);
+            record.HasIndex(r => new { r.UserId, r.Key }).IsUnique();
         });
     }
 }

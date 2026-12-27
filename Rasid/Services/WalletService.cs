@@ -37,9 +37,21 @@ namespace Rasid.Services
             response.Balance = wallet.Balance;
             return response;
         }
-        public async Task<TransferResult> TransferAsync(Guid senderUserId, string receiverEmail, decimal amount)
+        public async Task<TransferResult> TransferAsync(Guid senderUserId, Guid key, string receiverEmail, decimal amount)
         {
             string email = receiverEmail.Trim().ToLowerInvariant();
+
+            IdempotencyRecord? record = await _db.IdempotencyRecords
+                .FirstOrDefaultAsync(r => r.UserId == senderUserId && r.Key == key);
+            if (record != null)
+            {
+                if (record.ReceiverEmail != email || record.Amount != amount)
+                {
+                    return TransferResult.KeyReused;
+                }
+
+                return TransferResult.Success;
+            }
 
             Wallet? senderWallet = await _db.Wallets.FirstOrDefaultAsync(w => w.UserId == senderUserId);
             if (senderWallet == null)
@@ -74,6 +86,7 @@ namespace Rasid.Services
 
             _db.Transactions.Add(new Transaction(senderWallet.Id, TransactionType.Transfer, TransactionDirection.Out, amount));
             _db.Transactions.Add(new Transaction(receiverWallet.Id, TransactionType.Transfer, TransactionDirection.In, amount));
+            _db.IdempotencyRecords.Add(new IdempotencyRecord(senderUserId, key, email, amount));
 
             await _db.SaveChangesAsync();
 
