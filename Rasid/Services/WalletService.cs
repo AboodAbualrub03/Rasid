@@ -24,9 +24,9 @@ namespace Rasid.Services
 
             wallet.Deposit(amount);
 
-            Transaction transaction = new Transaction(
-                wallet.Id, 
+            Transaction transaction = new Transaction(wallet.Id,
                 TransactionType.Deposit,
+                TransactionDirection.In,
                 amount);
             _db.Transactions.Add(transaction);
 
@@ -72,8 +72,8 @@ namespace Rasid.Services
             senderWallet.Withdraw(amount);
             receiverWallet.Deposit(amount);
 
-            _db.Transactions.Add(new Transaction(senderWallet.Id, TransactionType.Transfer, amount));
-            _db.Transactions.Add(new Transaction(receiverWallet.Id, TransactionType.Transfer, amount));
+            _db.Transactions.Add(new Transaction(senderWallet.Id, TransactionType.Transfer, TransactionDirection.Out, amount));
+            _db.Transactions.Add(new Transaction(receiverWallet.Id, TransactionType.Transfer, TransactionDirection.In, amount));
 
             await _db.SaveChangesAsync();
 
