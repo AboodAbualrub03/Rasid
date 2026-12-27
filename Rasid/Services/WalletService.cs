@@ -37,5 +37,47 @@ namespace Rasid.Services
             response.Balance = wallet.Balance;
             return response;
         }
+        public async Task<TransferResult> TransferAsync(Guid senderUserId, string receiverEmail, decimal amount)
+        {
+            string email = receiverEmail.Trim().ToLowerInvariant();
+
+            Wallet? senderWallet = await _db.Wallets.FirstOrDefaultAsync(w => w.UserId == senderUserId);
+            if (senderWallet == null)
+            {
+                return TransferResult.SenderNotFound;
+            }
+
+            User? receiver = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (receiver == null)
+            {
+                return TransferResult.ReceiverNotFound;
+            }
+
+            if (receiver.Id == senderUserId)
+            {
+                return TransferResult.SameWallet;
+            }
+
+            Wallet? receiverWallet = await _db.Wallets.FirstOrDefaultAsync(w => w.UserId == receiver.Id);
+            if (receiverWallet == null)
+            {
+                return TransferResult.ReceiverNotFound;
+            }
+
+            if (senderWallet.Balance < amount)
+            {
+                return TransferResult.InsufficientBalance;
+            }
+
+            senderWallet.Withdraw(amount);
+            receiverWallet.Deposit(amount);
+
+            _db.Transactions.Add(new Transaction(senderWallet.Id, TransactionType.Transfer, amount));
+            _db.Transactions.Add(new Transaction(receiverWallet.Id, TransactionType.Transfer, amount));
+
+            await _db.SaveChangesAsync();
+
+            return TransferResult.Success;
+        }
     }
 }

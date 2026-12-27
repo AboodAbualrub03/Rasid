@@ -59,6 +59,36 @@ namespace Rasid.Controllers
             }
         }
 
+        [HttpPost("transfer")]
+        public async Task<IActionResult> Transfer(TransferRequest request)
+        {
+            try
+            {
+                TransferResult result = await _walletService.TransferAsync(
+                    GetUserId(), request.ReceiverEmail, request.Amount);
+
+                switch (result)
+                {
+                    case TransferResult.Success:
+                        return Ok(new { message = "Transfer completed." });
+                    case TransferResult.SenderNotFound:
+                        return NotFound(new { message = "Your wallet was not found." });
+                    case TransferResult.ReceiverNotFound:
+                        return NotFound(new { message = "Receiver not found." });
+                    case TransferResult.SameWallet:
+                        return BadRequest(new { message = "You cannot transfer to yourself." });
+                    case TransferResult.InsufficientBalance:
+                        return BadRequest(new { message = "Insufficient balance." });
+                    default:
+                        return StatusCode(StatusCodes.Status500InternalServerError);
+                }
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Conflict(new { message = "Wallet was updated by another request. Try again." });
+            }
+        }
+
         private Guid GetUserId()
         {
             return Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);

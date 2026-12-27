@@ -25,4 +25,33 @@ namespace Rasid.DTOs
             }
         }
     }
+    public class TransferRequest : IValidatableObject
+    {
+        [Required, EmailAddress]
+        public string ReceiverEmail { get; set; } = string.Empty;
+
+        public decimal Amount { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Amount <= 0 || Amount > 10000)
+            {
+                yield return new ValidationResult("Amount must be between 0.001 and 10000.");
+            }
+
+            if (decimal.Round(Amount, 3) != Amount)
+            {
+                yield return new ValidationResult("Amount can have at most 3 decimal places.");
+            }
+        }
+
+    }
+    public enum TransferResult
+    {
+        Success,
+        SenderNotFound,
+        ReceiverNotFound,
+        SameWallet,
+        InsufficientBalance
+    }
 }
